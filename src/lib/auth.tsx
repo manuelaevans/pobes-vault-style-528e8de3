@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
+import { markRecoveryPending } from "@/lib/recovery";
 
 export function useAuth() {
   const [session, setSession] = useState<Session | null>(null);
@@ -8,8 +9,13 @@ export function useAuth() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
       setSession(s);
+      // A reset link that landed on another page (e.g. the home page) still opens the reset form.
+      if (event === "PASSWORD_RECOVERY") {
+        markRecoveryPending();
+        if (window.location.pathname !== "/reset-password") window.location.assign("/reset-password");
+      }
     });
     supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);

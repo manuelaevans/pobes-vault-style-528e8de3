@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page";
 import { supabase } from "@/integrations/supabase/client";
+import {
+  clearRecoveryPending,
+  isRecoveryPending,
+  markRecoveryPending,
+  parseRecoveryLink,
+} from "@/lib/recovery";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
@@ -19,18 +25,56 @@ export const Route = createFileRoute("/reset-password")({
   component: ResetPasswordPage,
 });
 
+type Status = "checking" | "ready" | "invalid";
+
 function ResetPasswordPage() {
   const navigate = useNavigate();
-  const [ready, setReady] = useState(false);
+  const [status, setStatus] = useState<Status>("checking");
+  const [linkError, setLinkError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    // Recovery links arrive with type=recovery in the URL hash.
-    if (window.location.hash.includes("type=recovery")) {
-      setReady(true);
-    }
+    let cancelled = false;
+    const ready = () => {
+      if (cancelled) return;
+      markRecoveryPending();
+      setStatus("ready");
+    };
+    const invalid = (msg?: string) => {
+      if (cancelled) return;
+      if (msg) setLinkError(msg);
+      setStatus("invalid");
+    };
+
+    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+      if (event === "PASSWORD_RECOVERY") ready();
+    });
+
+    const link = parseRecoveryLink(window.location.search, window.location.hash);
+
+    (async () => {
+      if (link.kind === "error") return invalid(link.message);
+      if (link.kind === "token_hash") {
+        const { error } = await supabase.auth.verifyOtp({ type: "recovery", token_hash: link.tokenHash });
+        return error ? invalid(error.message) : ready();
+      }
+      if (link.kind === "code") {
+        const { error } = await supabase.auth.exchangeCodeForSession(link.code);
+        if (!error) return ready();
+      }
+      // Implicit links (#access_token=…&type=recovery) are read by the sign-in system itself;
+      // wait for it, then confirm a recovery session is active.
+      const { data } = await supabase.auth.getSession();
+      if (data.session && (link.kind !== "none" || isRecoveryPending())) return ready();
+      invalid();
+    })();
+
+    return () => {
+      cancelled = true;
+      sub.subscription.unsubscribe();
+    };
   }, []);
 
   const input =
@@ -46,8 +90,10 @@ function ResetPasswordPage() {
     try {
       const { error } = await supabase.auth.updateUser({ password });
       if (error) throw error;
-      toast.success("Password updated. You are signed in.");
-      navigate({ to: "/account" });
+      clearRecoveryPending();
+      await supabase.auth.signOut();
+      toast.success("Password updated. Log in with your new password.");
+      navigate({ to: "/login", search: { mode: "signin" } });
     } catch (err) {
       toast.error(err instanceof Error ? err.message : "Could not update password");
     } finally {
@@ -55,17 +101,33 @@ function ResetPasswordPage() {
     }
   };
 
-  if (!ready) {
+  if (status === "checking") {
+    return (
+      <>
+        <PageHeader eyebrow="My Account" title="Reset Password" />
+        <p className="mx-auto max-w-md px-4 py-10 text-center text-sm text-muted-foreground">
+          Checking your reset link…
+        </p>
+      </>
+    );
+  }
+
+  if (status === "invalid") {
     return (
       <>
         <PageHeader eyebrow="My Account" title="Reset Password" />
         <div className="mx-auto max-w-md px-4 py-10 text-center">
           <p className="text-sm text-muted-foreground">
-            This page only works from the reset link we email you. Request a new link from the
-            sign-in page.
+            {linkError
+              ? "This reset link has expired or was already used. Please request a new one."
+              : "This page only works from the reset link we email you. Request a new link from the sign-in page."}
           </p>
-          <Link to="/login" className="label-xs mt-5 inline-block rounded-sm bg-gold px-5 py-3 text-gold-foreground">
-            Go to Sign In
+          <Link
+            to="/login"
+            search={{ mode: "forgot" }}
+            className="label-xs mt-5 inline-block rounded-sm bg-gold px-5 py-3 text-gold-foreground"
+          >
+            Request a new link
           </Link>
         </div>
       </>
