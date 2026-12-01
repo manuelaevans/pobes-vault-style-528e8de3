@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/page";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { authRedirectOrigin } from "@/lib/site-url";
 
 const MODES = ["signin", "signup", "forgot"] as const;
 type Mode = (typeof MODES)[number];
@@ -57,17 +58,17 @@ function LoginPage() {
     try {
       if (mode === "forgot") {
         const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
-          redirectTo: `${window.location.origin}/reset-password`,
+          redirectTo: `${authRedirectOrigin(window.location.origin)}/reset-password`,
         });
         if (error) throw error;
         toast.success("Password reset link sent. Check your email.");
         setMode("signin");
       } else if (mode === "signup") {
-        const { error } = await supabase.auth.signUp({
+        const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: `${window.location.origin}/account`,
+            emailRedirectTo: `${authRedirectOrigin(window.location.origin)}/account`,
             data: {
               full_name: fullName.trim(),
               phone: phone.trim(),
@@ -76,8 +77,13 @@ function LoginPage() {
           },
         });
         if (error) throw error;
-        toast.success("Account created. Welcome to the Vault!");
-        navigate({ to: "/account" });
+        if (data.session) {
+          toast.success("Account created. Welcome to the Vault!");
+          navigate({ to: "/account" });
+        } else {
+          toast.success("Check your email and tap the link to verify your account.", { duration: 10000 });
+          setMode("signin");
+        }
       } else {
         const { error } = await supabase.auth.signInWithPassword({
           email: email.trim(),

@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { PageHeader } from "@/components/page";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/lib/auth";
+import { authRedirectOrigin } from "@/lib/site-url";
 
 export const Route = createFileRoute("/auth")({
   head: () => ({
@@ -46,10 +47,10 @@ function AuthPage() {
         const { error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
-          options: { emailRedirectTo: `${window.location.origin}/admin` },
+          options: { emailRedirectTo: `${authRedirectOrigin(window.location.origin)}/admin` },
         });
         if (error) throw error;
-        toast.success("Account created. You can sign in now.");
+        toast.success("Check your email to verify, then sign in.");
         setMode("signin");
       } else {
         const { error } = await supabase.auth.signInWithPassword({
