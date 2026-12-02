@@ -33,3 +33,5 @@
 - [x] Restore visible product badges
 - [x] Customer accounts: sign up, log in, password reset, profile, delivery info, order history, notification settings, account deletion
 - [x] New-drop alerts: opt-in stored per customer; admin "Drop alert" button per product opens a Gmail draft to all opted-in customers (built-in email service can't send announcement blasts to a list)
+- [x] Password reset: reset link opens pobesvault.com/reset-password, saves the new password, then goes to the login page
+- [ ] Add pobesvault.com to the login return addresses and set the Site URL (waiting on owner: settings only they can change)
