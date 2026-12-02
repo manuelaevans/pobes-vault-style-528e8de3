@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authRedirectOrigin } from "@/lib/site-url";
 import { Bell, ImagePlus, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
@@ -231,7 +232,7 @@ function ProductsAdmin() {
         toast.info("No customers have turned on new drop notifications yet.");
         return;
       }
-      const link = `${window.location.origin}/product/${p.slug}`;
+      const link = `${authRedirectOrigin(window.location.origin)}/product/${p.slug}`;
       const subject = `POBE'S VAULT 🆕 New drop just landed`;
       const body = [
         "POBE'S VAULT 🆕",
