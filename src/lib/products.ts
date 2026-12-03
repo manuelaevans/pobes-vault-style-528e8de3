@@ -25,6 +25,7 @@ import gelNycSilverAsset from "@/assets/asics-gel-nyc-silver-grey.png.asset.json
 import gelNycBlueAsset from "@/assets/asics-gel-nyc-sky-blue.png.asset.json";
 import gelNycBlackAsset from "@/assets/asics-gel-nyc-black-silver.png.asset.json";
 
+const ASSET_ORIGIN = "https://project--14a28129-2d22-4409-9035-75f377d838a4-dev.lovable.app";
 const jordan4 = jordan4Asset.url;
 const samba = sambaAsset.url;
 const campus = campusAsset.url;
@@ -77,10 +78,10 @@ export const PRODUCTS: Product[] = [
     category: "Shoes",
     price: 250,
     images: [
-      gelNycCreamAsset.url,
-      gelNycSilverAsset.url,
-      gelNycBlueAsset.url,
-      gelNycBlackAsset.url,
+      ASSET_ORIGIN + gelNycCreamAsset.url,
+      ASSET_ORIGIN + gelNycSilverAsset.url,
+      ASSET_ORIGIN + gelNycBlueAsset.url,
+      ASSET_ORIGIN + gelNycBlackAsset.url,
     ],
     sizes: ["40", "41", "42", "43", "44"],
     colours: ["Cream / Grey", "Silver / Grey", "Sky Blue", "Black / Silver"],
@@ -96,7 +97,7 @@ export const PRODUCTS: Product[] = [
     brand: "Jordan",
     category: "Shoes",
     price: 450,
-    images: ["/images/jordan4.jpeg"],
+    images: [ASSET_ORIGIN + jordan4Asset.url],
     sizes: ["40", "41", "42", "43", "44", "45"],
     colours: ["White", "Grey", "Black"],
     inStock: true,
@@ -112,7 +113,7 @@ export const PRODUCTS: Product[] = [
     brand: "Adidas",
     category: "Shoes",
     price: 850,
-    images: ["/images/samba.jpeg"],
+    images: [ASSET_ORIGIN + sambaAsset.url],
     sizes: ["40", "41", "42", "43", "44", "45"],
     colours: ["White", "Black"],
     inStock: true,
