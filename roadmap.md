@@ -37,3 +37,4 @@
 - [ ] Add pobesvault.com to the login return addresses and set the Site URL (waiting on owner: settings only they can change)
 - [x] Add restorable product archiving that hides archived products from customers
 - [x] Replace comma-separated admin size entry with category-specific selectable sizes
+- [ ] Replace admin category typing with selectable category buttons and optional custom categories

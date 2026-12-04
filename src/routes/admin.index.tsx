@@ -100,6 +100,7 @@ function ProductsAdmin() {
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [customSize, setCustomSize] = useState("");
+  const [customCategory, setCustomCategory] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [archiveBusy, setArchiveBusy] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState<EmailDraft | null>(null);
@@ -175,6 +176,7 @@ function ProductsAdmin() {
     setDraft(null);
     setEditing(null);
     setCustomSize("");
+    setCustomCategory("");
     refresh();
   };
 
@@ -187,6 +189,17 @@ function ProductsAdmin() {
       setDraft({ ...draft, sizes: [...selected, size].join(", ") });
     }
     setCustomSize("");
+  };
+
+  const addCustomCategory = () => {
+    if (!draft) return;
+    const category = customCategory.trim();
+    if (!category) return;
+    const existing = allCategories(managed).find(
+      (current) => current.toLowerCase() === category.toLowerCase(),
+    );
+    setDraft({ ...draft, category: existing ?? category });
+    setCustomCategory("");
   };
 
   const uploadPhotos = async (files: FileList | null) => {
@@ -384,22 +397,48 @@ function ProductsAdmin() {
               />
             </div>
           ))}
-          <div>
-            <label className="label-xs text-muted-foreground" htmlFor="category">
-              Category
-            </label>
-            <input
-              id="category"
-              list="product-categories"
-              value={draft.category}
-              onChange={(e) => setDraft({ ...draft, category: e.target.value })}
-              className={input + " mt-1"}
-              placeholder="Type or choose a category"
-            />
-            <datalist id="product-categories">
-              {allCategories(managed).map((category) => <option key={category} value={category} />)}
-            </datalist>
-          </div>
+          <fieldset className="rounded-sm border border-border p-3 sm:col-span-2">
+            <legend className="label-xs px-1 text-muted-foreground">Category</legend>
+            <p className="mb-3 text-xs text-muted-foreground">Tap the category this product belongs to.</p>
+            <div className="flex flex-wrap gap-2">
+              {Array.from(new Set([...allCategories(managed), draft.category])).sort().map((category) => {
+                const selected = draft.category === category;
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, category })}
+                    className={`label-xs min-h-10 rounded-sm border px-4 py-2 ${
+                      selected
+                        ? "border-gold bg-gold text-gold-foreground"
+                        : "border-border bg-card text-foreground hover:border-gold"
+                    }`}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex max-w-sm gap-2">
+              <input
+                aria-label="Add another category"
+                value={customCategory}
+                onChange={(event) => setCustomCategory(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCustomCategory();
+                  }
+                }}
+                placeholder="New category (optional)"
+                className={input}
+              />
+              <Button type="button" variant="outline" onClick={addCustomCategory} className="label-xs rounded-sm px-4">
+                Add
+              </Button>
+            </div>
+          </fieldset>
           <fieldset className="rounded-sm border border-border p-3 sm:col-span-2">
             <legend className="label-xs px-1 text-muted-foreground">Sizes</legend>
             <p className="mb-3 text-xs text-muted-foreground">
