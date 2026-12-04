@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { createContext, useContext, useMemo, type ReactNode } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { PRODUCTS, type Badge, type Category, type Product } from "./products";
+import { PRODUCTS, availableProducts, type Badge, type Category, type Product } from "./products";
 
 export type ProductRow = {
   id: string;
@@ -19,6 +19,7 @@ export type ProductRow = {
   best_seller_rank: number | null;
   added_index: number;
   related_slugs?: string[] | null;
+  archived_at?: string | null;
   description: string;
 };
 
@@ -41,6 +42,7 @@ export function rowToProduct(row: ProductRow): ManagedProduct {
     ...(row.best_seller_rank != null ? { bestSellerRank: row.best_seller_rank } : {}),
     addedIndex: row.added_index,
     ...(row.related_slugs ? { relatedSlugs: row.related_slugs } : {}),
+    ...(row.archived_at ? { archivedAt: row.archived_at } : {}),
     description: row.description,
   };
 }
@@ -77,7 +79,7 @@ export function CatalogProvider({ children }: { children: ReactNode }) {
     const usingFallback = managed.length === 0;
     return {
       managed,
-      products: usingFallback ? PRODUCTS : managed,
+      products: usingFallback ? PRODUCTS : availableProducts(managed),
       isLoading,
       usingFallback,
     };

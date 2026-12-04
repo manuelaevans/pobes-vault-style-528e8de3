@@ -64,6 +64,7 @@ export type Product = {
   bestSellerRank?: number;
   addedIndex: number;
   relatedSlugs?: string[];
+  archivedAt?: string;
   description: string;
 };
 
@@ -127,6 +128,9 @@ export const PRODUCTS: Product[] = [
   
   
 ];
+
+export const availableProducts = (list: Product[] = PRODUCTS) =>
+  list.filter((product) => !product.archivedAt);
 
 export const bySlug = (slug: string, list: Product[] = PRODUCTS) =>
   list.find((p) => p.slug === slug);

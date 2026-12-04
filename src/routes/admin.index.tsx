@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authRedirectOrigin } from "@/lib/site-url";
-import { Bell, ImagePlus, X } from "lucide-react";
+import { Archive, Bell, ImagePlus, RotateCcw, X } from "lucide-react";
 import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -98,6 +98,8 @@ function ProductsAdmin() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [showArchived, setShowArchived] = useState(false);
+  const [archiveBusy, setArchiveBusy] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState<EmailDraft | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
 
@@ -259,6 +261,28 @@ function ProductsAdmin() {
     }
     refresh();
   };
+
+  const toggleArchive = async (p: ManagedProduct) => {
+    const archiving = !p.archivedAt;
+    setArchiveBusy(p.id);
+    const { error } = await supabase
+      .from("products")
+      .update({ archived_at: archiving ? new Date().toISOString() : null })
+      .eq("id", p.id);
+    setArchiveBusy(null);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
+    if (editing === p.id) {
+      setEditing(null);
+      setDraft(null);
+    }
+    toast.success(archiving ? `${p.name} archived and hidden from customers` : `${p.name} restored to the shop`);
+    refresh();
+  };
+
+  const archivedCount = managed.filter((product) => product.archivedAt).length;
 
   return (
     <div className="space-y-6">
@@ -430,18 +454,42 @@ function ProductsAdmin() {
         </form>
       )}
 
-      <div className="mb-4">
-  <input
-    type="text"
-    placeholder="Search products to edit..."
-    value={searchQuery}
-    onChange={(e) => setSearchQuery(e.target.value)}
-    className={input}
-  />
-</div>
+      <div>
+        <div className="mb-3 grid grid-cols-2 gap-2" aria-label="Product archive views">
+          <button
+            type="button"
+            onClick={() => setShowArchived(false)}
+            aria-pressed={!showArchived}
+            className={`label-xs rounded-sm border px-3 py-3 ${!showArchived ? "border-gold bg-gold text-gold-foreground" : "border-border bg-card"}`}
+          >
+            Available ({managed.length - archivedCount})
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowArchived(true)}
+            aria-pressed={showArchived}
+            className={`label-xs rounded-sm border px-3 py-3 ${showArchived ? "border-gold bg-gold text-gold-foreground" : "border-border bg-card"}`}
+          >
+            Archived ({archivedCount})
+          </button>
+        </div>
+        <p className="mb-3 text-xs text-muted-foreground">
+          {showArchived
+            ? "Archived products are hidden from customers. Restore them to put them back in the shop."
+            : "Archive unavailable products to hide them from customers without deleting their details."}
+        </p>
+        <input
+          type="text"
+          placeholder={showArchived ? "Search archived products..." : "Search products to edit..."}
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className={input}
+        />
+      </div>
 
 <ul className="space-y-2">
   {managed
+    .filter((p) => showArchived ? Boolean(p.archivedAt) : !p.archivedAt)
     .filter((p) =>
       p.name?.toLowerCase().includes(searchQuery.toLowerCase()) ||
       p.category?.toLowerCase().includes(searchQuery.toLowerCase())
@@ -464,20 +512,24 @@ function ProductsAdmin() {
                 {p.category} · {cedis(p.price)} · {p.inStock ? "In stock" : "Sold out"}
               </p>
             </div>
-            <div className="flex gap-2">
-              <Button variant="outline" size="sm"
-                onClick={() => draftDropAlert(p)}
-                title="Draft a new drop email to customers who opted in"
-                className="label-xs inline-flex items-center gap-1 rounded-sm border border-border px-3 py-2 text-gold hover:border-gold"
-              >
-                <Bell className="h-3.5 w-3.5" /> Drop alert
-              </Button>
-              <button
-                onClick={() => toggleStock(p)}
-                className="label-xs rounded-sm border border-border px-3 py-2"
-              >
-                {p.inStock ? "Mark sold out" : "Mark in stock"}
-              </button>
+            <div className="flex flex-wrap gap-2">
+              {!p.archivedAt && (
+                <>
+                  <Button variant="outline" size="sm"
+                    onClick={() => draftDropAlert(p)}
+                    title="Draft a new drop email to customers who opted in"
+                    className="label-xs inline-flex items-center gap-1 rounded-sm border border-border px-3 py-2 text-gold hover:border-gold"
+                  >
+                    <Bell className="h-3.5 w-3.5" /> Drop alert
+                  </Button>
+                  <button
+                    onClick={() => toggleStock(p)}
+                    className="label-xs rounded-sm border border-border px-3 py-2"
+                  >
+                    {p.inStock ? "Mark sold out" : "Mark in stock"}
+                  </button>
+                </>
+              )}
               <button
                 onClick={() => {
                   setEditing(p.id);
@@ -486,6 +538,14 @@ function ProductsAdmin() {
                 className="label-xs rounded-sm border border-border px-3 py-2 hover:border-gold"
               >
                 Edit
+              </button>
+              <button
+                onClick={() => toggleArchive(p)}
+                disabled={archiveBusy === p.id}
+                className="label-xs inline-flex items-center gap-1 rounded-sm border border-border px-3 py-2 hover:border-gold disabled:opacity-60"
+              >
+                {p.archivedAt ? <RotateCcw className="h-3.5 w-3.5" /> : <Archive className="h-3.5 w-3.5" />}
+                {archiveBusy === p.id ? "Saving…" : p.archivedAt ? "Restore" : "Archive"}
               </button>
               <button
                 onClick={() => remove(p)}

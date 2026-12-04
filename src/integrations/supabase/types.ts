@@ -19,7 +19,7 @@ export type Database = {
           created_at: string
           customer_name: string
           id: string
-          items: Json
+          items: NonNullable<Json>
           location: string
           note: string
           order_code: string
@@ -29,11 +29,12 @@ export type Database = {
           updated_at: string
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           customer_name?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           location?: string
           note?: string
           order_code?: string
@@ -47,7 +48,7 @@ export type Database = {
           created_at?: string
           customer_name?: string
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           location?: string
           note?: string
           order_code?: string
@@ -62,6 +63,7 @@ export type Database = {
       products: {
         Row: {
           added_index: number
+          archived_at: string | null
           badges: string[]
           best_seller_rank: number | null
           brand: string
@@ -80,8 +82,10 @@ export type Database = {
           slug: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           added_index?: number
+          archived_at?: string | null
           badges?: string[]
           best_seller_rank?: number | null
           brand?: string
@@ -102,6 +106,7 @@ export type Database = {
         }
         Update: {
           added_index?: number
+          archived_at?: string | null
           badges?: string[]
           best_seller_rank?: number | null
           brand?: string
@@ -137,6 +142,7 @@ export type Database = {
           updated_at: string
           whatsapp: string
         }
+        ComputedFields: never
         Insert: {
           address?: string
           city?: string
@@ -174,6 +180,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           id?: string
@@ -193,7 +200,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      claim_admin: { Args: never; Returns: boolean }
+      claim_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

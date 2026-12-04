@@ -15,6 +15,13 @@
       "when": 1794010044828,
       "tag": "0001_admins_read_profiles",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796376303857,
+      "tag": "0002_add_product_archiving",
+      "breakpoints": true
     }
   ]
 }
