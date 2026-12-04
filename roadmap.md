@@ -36,3 +36,4 @@
 - [x] Password reset: reset link opens pobesvault.com/reset-password, saves the new password, then goes to the login page
 - [ ] Add pobesvault.com to the login return addresses and set the Site URL (waiting on owner: settings only they can change)
 - [x] Add restorable product archiving that hides archived products from customers
+- [x] Replace comma-separated admin size entry with category-specific selectable sizes

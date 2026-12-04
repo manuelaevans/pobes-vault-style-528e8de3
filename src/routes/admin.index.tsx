@@ -9,6 +9,7 @@ import { useCatalog, useRefreshCatalog, type ManagedProduct } from "@/lib/catalo
 import { PRODUCTS, allCategories, cedis } from "@/lib/products";
 import { EmailDraftDialog } from "@/components/email-draft-dialog";
 import type { EmailDraft } from "@/lib/email-draft";
+import { sizeChoices, toggleSize } from "@/lib/product-sizes";
 
 export const Route = createFileRoute("/admin/")({
   head: () => ({
@@ -98,6 +99,7 @@ function ProductsAdmin() {
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
+  const [customSize, setCustomSize] = useState("");
   const [showArchived, setShowArchived] = useState(false);
   const [archiveBusy, setArchiveBusy] = useState<string | null>(null);
   const [emailDraft, setEmailDraft] = useState<EmailDraft | null>(null);
@@ -172,7 +174,19 @@ function ProductsAdmin() {
     toast.success(editing ? "Product updated" : "Product added");
     setDraft(null);
     setEditing(null);
+    setCustomSize("");
     refresh();
+  };
+
+  const addCustomSize = () => {
+    if (!draft) return;
+    const size = customSize.trim();
+    if (!size) return;
+    const selected = list(draft.sizes);
+    if (!selected.some((current) => current.toLowerCase() === size.toLowerCase())) {
+      setDraft({ ...draft, sizes: [...selected, size].join(", ") });
+    }
+    setCustomSize("");
   };
 
   const uploadPhotos = async (files: FileList | null) => {
@@ -353,7 +367,6 @@ function ProductsAdmin() {
               ["price", "Price (GH₵)"],
               ["old_price", "Old price (optional)"],
               ["images", "Image links (optional when using gallery upload)"],
-              ["sizes", "Sizes (comma separated)"],
               ["colours", "Colours (comma separated)"],
               ["badges", "Badges (NEW, BEST SELLER, SALE, LIMITED)"],
               ["slug", "URL slug (auto from name if blank)"],
@@ -387,6 +400,51 @@ function ProductsAdmin() {
               {allCategories(managed).map((category) => <option key={category} value={category} />)}
             </datalist>
           </div>
+          <fieldset className="rounded-sm border border-border p-3 sm:col-span-2">
+            <legend className="label-xs px-1 text-muted-foreground">Sizes</legend>
+            <p className="mb-3 text-xs text-muted-foreground">
+              Tap every size you have. The options change to match the product category.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {sizeChoices(draft.category, list(draft.sizes)).map((size) => {
+                const selected = list(draft.sizes).includes(size);
+                return (
+                  <button
+                    key={size}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => setDraft({ ...draft, sizes: toggleSize(list(draft.sizes), size).join(", ") })}
+                    className={`label-xs min-h-10 min-w-11 rounded-sm border px-3 py-2 ${
+                      selected
+                        ? "border-gold bg-gold text-gold-foreground"
+                        : "border-border bg-card text-foreground hover:border-gold"
+                    }`}
+                  >
+                    {size}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="mt-3 text-xs text-muted-foreground">{list(draft.sizes).length} size(s) selected</p>
+            <div className="mt-3 flex max-w-sm gap-2">
+              <input
+                aria-label="Add another size"
+                value={customSize}
+                onChange={(event) => setCustomSize(event.target.value)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter") {
+                    event.preventDefault();
+                    addCustomSize();
+                  }
+                }}
+                placeholder="Another size (optional)"
+                className={input}
+              />
+              <Button type="button" variant="outline" onClick={addCustomSize} className="label-xs rounded-sm px-4">
+                Add
+              </Button>
+            </div>
+          </fieldset>
           <label className="mt-6 flex items-center gap-2 text-sm">
             <input
               type="checkbox"
